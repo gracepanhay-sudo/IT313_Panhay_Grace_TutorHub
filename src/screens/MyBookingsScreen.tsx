@@ -5,95 +5,161 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  ActivityIndicator,
+  Pressable,
+  Alert,
 } from 'react-native';
 
-import { useBookings } from '../context/BookingContext';
-import { sessions } from '../data/sessions';
+import {
+  useBookings,
+  useCancelBooking,
+} from '../hooks/useBookings';
+
+import { useSessions } from '../hooks/useSessions';
+
+import { DatabaseBooking, DatabaseSession } from '../types/tutoring';
+
+const formatTime = (time: string) => time.slice(0, 5);
+
+const convertTimeToMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+const hasTimeConflict = (
+  firstStart: string,
+  firstEnd: string,
+  secondStart: string,
+  secondEnd: string
+) => {
+  return (
+    convertTimeToMinutes(firstStart) <
+      convertTimeToMinutes(secondEnd) &&
+    convertTimeToMinutes(firstEnd) >
+      convertTimeToMinutes(secondStart)
+  );
+};
 
 export default function MyBookingsScreen() {
-  const { bookings } = useBookings();
+  const bookingsQuery = useBookings();
+  const sessionsQuery = useSessions();
+  const cancelMutation = useCancelBooking();
 
-  const convertTimeToMinutes = (time: string) => {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
+  const bookings = bookingsQuery.data ?? [];
+  const sessions = sessionsQuery.data ?? [];
+
+  const findSession = (sessionId: number) => {
+    return sessions.find((item) => item.id === sessionId);
   };
 
-  const hasTimeConflict = (
-    firstStart: string,
-    firstEnd: string,
-    secondStart: string,
-    secondEnd: string
-  ) => {
-    const firstStartMinutes =
-      convertTimeToMinutes(firstStart);
-    const firstEndMinutes =
-      convertTimeToMinutes(firstEnd);
-    const secondStartMinutes =
-      convertTimeToMinutes(secondStart);
-    const secondEndMinutes =
-      convertTimeToMinutes(secondEnd);
-
-    return (
-      firstStartMinutes < secondEndMinutes &&
-      firstEndMinutes > secondStartMinutes
-    );
-  };
-
-  const hasBookingConflict = (bookingId: string) => {
-    const currentBooking = bookings.find(
-      (item) => item.id === bookingId
-    );
-
-    if (!currentBooking) {
-      return false;
-    }
-
-    const currentSession = sessions.find(
-      (item) => item.id === currentBooking.sessionId
-    );
+  const hasBookingConflict = (booking: DatabaseBooking) => {
+    const currentSession = findSession(booking.session_id);
 
     if (!currentSession) {
       return false;
     }
 
     return bookings.some((otherBooking) => {
-      if (otherBooking.id === currentBooking.id) {
+      if (otherBooking.id === booking.id) {
         return false;
       }
 
-      const otherSession = sessions.find(
-        (item) => item.id === otherBooking.sessionId
-      );
+      const otherSession = findSession(otherBooking.session_id);
 
       if (!otherSession) {
         return false;
       }
 
-      const sameStudent =
-        otherBooking.studentEmail.toLowerCase() ===
-        currentBooking.studentEmail.toLowerCase();
-
-      const sameDay =
-        otherSession.day === currentSession.day;
+      const sameDay = otherSession.day === currentSession.day;
 
       const overlappingTime = hasTimeConflict(
-        currentSession.startTime,
-        currentSession.endTime,
-        otherSession.startTime,
-        otherSession.endTime
+        currentSession.start_time,
+        currentSession.end_time,
+        otherSession.start_time,
+        otherSession.end_time
       );
 
-      return sameStudent && sameDay && overlappingTime;
+      return sameDay && overlappingTime;
     });
   };
+
+  const handleCancelBooking = (bookingId: number) => {
+    Alert.alert(
+      'Cancel Booking',
+      'Are you sure you want to cancel this tutoring session?',
+      [
+        {
+          text: 'Keep Booking',
+          style: 'cancel',
+        },
+        {
+          text: 'Cancel Booking',
+          style: 'destructive',
+          onPress: () => {
+            cancelMutation.mutate(bookingId, {
+              onSuccess: () => {
+                Alert.alert(
+                  'Success',
+                  'Your booking has been cancelled.'
+                );
+              },
+              onError: (error) => {
+                Alert.alert(
+                  'Cancellation Failed',
+                  error.message
+                );
+              },
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  if (bookingsQuery.isLoading || sessionsQuery.isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#2563EB" />
+        <Text style={styles.infoText}>Loading your bookings...</Text>
+      </View>
+    );
+  }
+
+  if (bookingsQuery.isError || sessionsQuery.isError) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.errorTitle}>
+          Unable to Load Bookings
+        </Text>
+
+        <Text style={styles.infoText}>
+          {bookingsQuery.error?.message ||
+            sessionsQuery.error?.message ||
+            'Something went wrong.'}
+        </Text>
+
+        <Pressable
+          style={styles.retryButton}
+          onPress={() => {
+            bookingsQuery.refetch();
+            sessionsQuery.refetch();
+          }}
+        >
+          <Text style={styles.retryText}>Try Again</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.appName}>TutorHub</Text>
+
         <Text style={styles.heading}>My Bookings</Text>
+
         <Text style={styles.subtitle}>
-          View your requested tutoring sessions.
+          View and manage your tutoring sessions.
         </Text>
       </View>
 
@@ -101,36 +167,50 @@ export default function MyBookingsScreen() {
         <Text style={styles.sectionTitle}>
           Your Reservations
         </Text>
+
         <Text style={styles.count}>
           {bookings.length} booking(s)
         </Text>
       </View>
 
       <FlatList
-        data={[...bookings].reverse()}
-        keyExtractor={(item) => item.id}
+        data={bookings}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshing={bookingsQuery.isFetching}
+        onRefresh={() => {
+          bookingsQuery.refetch();
+          sessionsQuery.refetch();
+        }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>
               No Bookings Yet
             </Text>
+
             <Text style={styles.emptyText}>
               Your booked tutoring sessions will appear here.
             </Text>
           </View>
         }
         renderItem={({ item }) => {
-          const session = sessions.find(
-            (entry) => entry.id === item.sessionId
-          );
+          const session = findSession(item.session_id);
 
           if (!session) {
-            return null;
+            return (
+              <View style={styles.bookingCard}>
+                <Text style={styles.sessionTitle}>
+                  Session information unavailable
+                </Text>
+                <Text style={styles.value}>
+                  Booking ID: {item.id}
+                </Text>
+              </View>
+            );
           }
 
-          const hasConflict = hasBookingConflict(item.id);
+          const hasConflict = hasBookingConflict(item);
 
           return (
             <View style={styles.bookingCard}>
@@ -161,11 +241,11 @@ export default function MyBookingsScreen() {
               </View>
 
               <Text style={styles.sessionTitle}>
-                {session.title}
+                {session.subject}
               </Text>
 
               <Text style={styles.subject}>
-                {session.subject}
+                Tutor: {session.tutor}
               </Text>
 
               {hasConflict && (
@@ -179,35 +259,47 @@ export default function MyBookingsScreen() {
 
               <View style={styles.divider} />
 
-              <Text style={styles.label}>Student</Text>
+              <Text style={styles.label}>Student ID</Text>
               <Text style={styles.value}>
-                {item.studentName}
+                {item.student_id}
               </Text>
 
-              <Text style={styles.label}>Email</Text>
+              <Text style={styles.label}>Tutoring Topic</Text>
               <Text style={styles.value}>
-                {item.studentEmail}
-              </Text>
-
-              <Text style={styles.label}>Tutor</Text>
-              <Text style={styles.value}>
-                {session.tutorName}
+                {item.topic}
               </Text>
 
               <Text style={styles.label}>Schedule</Text>
               <Text style={styles.value}>
-                {session.day}, {session.startTime} - {session.endTime}
+                {session.day}, {formatTime(session.start_time)} -{' '}
+                {formatTime(session.end_time)}
               </Text>
 
               <Text style={styles.label}>Location</Text>
               <Text style={styles.value}>
-                {session.location}
+                {session.room}
               </Text>
 
-              <Text style={styles.label}>Booked At</Text>
+              <Text style={styles.label}>Booking Date</Text>
               <Text style={styles.value}>
-                {new Date(item.bookedAt).toLocaleString()}
+                {new Date(item.created_at).toLocaleString()}
               </Text>
+
+              <Pressable
+                style={[
+                  styles.cancelButton,
+                  cancelMutation.isPending &&
+                    styles.disabledButton,
+                ]}
+                disabled={cancelMutation.isPending}
+                onPress={() => handleCancelBooking(item.id)}
+              >
+                <Text style={styles.cancelButtonText}>
+                  {cancelMutation.isPending
+                    ? 'Please wait...'
+                    : 'Cancel Booking'}
+                </Text>
+              </Pressable>
             </View>
           );
         }}
@@ -369,5 +461,49 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 25,
+    backgroundColor: '#F8FAFC',
+  },
+  infoText: {
+    color: '#6B7280',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  errorTitle: {
+    color: '#DC2626',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  retryButton: {
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 8,
+    marginTop: 18,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  cancelButton: {
+    backgroundColor: '#FEE2E2',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  cancelButtonText: {
+    color: '#DC2626',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });

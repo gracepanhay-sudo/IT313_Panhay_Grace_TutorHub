@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,36 +8,59 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
+
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { RootStackParamList } from '../navigation/types';
-import { sessions } from '../data/sessions';
-import { useBookings } from '../context/BookingContext';
+import { useSessions } from '../hooks/useSessions';
+import {
+  useBookings,
+  useBookSession,
+} from '../hooks/useBookings';
+import { TutoringSession } from '../types/tutoring';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'Booking'
 >;
 
-export default function BookingScreen({ route, navigation }: Props) {
+export default function BookingScreen({
+  route,
+  navigation,
+}: Props) {
   const { sessionId } = route.params;
-  const { bookings, addBooking } = useBookings();
 
-  const session = sessions.find((item) => item.id === sessionId);
+  const [studentId, setStudentId] = useState('');
+  const [topic, setTopic] = useState('');
+  const [studentIdError, setStudentIdError] = useState('');
+  const [topicError, setTopicError] = useState('');
 
-  const [studentName, setStudentName] = useState('');
-  const [studentEmail, setStudentEmail] = useState('');
+  const sessionsQuery = useSessions();
+  const bookingsQuery = useBookings();
+  const bookingMutation = useBookSession();
 
-  if (!session) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>
-          Tutoring session not found.
-        </Text>
-      </View>
-    );
-  }
+  const sessions: TutoringSession[] = useMemo(() => {
+    return (sessionsQuery.data ?? []).map((item) => ({
+      id: item.id,
+      title: `${item.subject} Tutoring`,
+      subject: item.subject,
+      tutorName: item.tutor,
+      tutorYear: 'Peer Tutor',
+      description: item.description,
+      day: item.day,
+      startTime: item.start_time,
+      endTime: item.end_time,
+      location: item.room,
+      category: item.category,
+      distanceM: 0,
+    }));
+  }, [sessionsQuery.data]);
+
+  const session = sessions.find(
+    (item) => item.id === sessionId
+  );
 
   const convertTimeToMinutes = (time: string) => {
     const [hours, minutes] = time.split(':').map(Number);
@@ -50,95 +73,97 @@ export default function BookingScreen({ route, navigation }: Props) {
     newStart: string,
     newEnd: string
   ) => {
-    const existingStartMinutes =
-      convertTimeToMinutes(existingStart);
-    const existingEndMinutes =
-      convertTimeToMinutes(existingEnd);
-    const newStartMinutes =
-      convertTimeToMinutes(newStart);
-    const newEndMinutes =
-      convertTimeToMinutes(newEnd);
-
     return (
-      newStartMinutes < existingEndMinutes &&
-      newEndMinutes > existingStartMinutes
+      convertTimeToMinutes(newStart) <
+        convertTimeToMinutes(existingEnd) &&
+      convertTimeToMinutes(newEnd) >
+        convertTimeToMinutes(existingStart)
     );
   };
 
-  const saveBooking = (name: string, email: string) => {
-    addBooking({
-      id: Date.now().toString(),
-      sessionId: session.id,
-      studentName: name,
-      studentEmail: email,
-      bookedAt: new Date().toISOString(),
-    });
+  const saveBooking = async () => {
+    if (!session) return;
 
-    Alert.alert(
-      'Booking Successful!',
-      `Your booking for ${session.title} has been saved.`,
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.popToTop(),
-        },
-      ]
-    );
+    try {
+      await bookingMutation.mutateAsync({
+        session_id: session.id,
+        student_id: studentId.trim(),
+        topic: topic.trim(),
+      });
+
+      Alert.alert(
+        'Booking Successful!',
+        `Your booking for ${session.title} has been saved.`,
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.popToTop(),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'Booking Failed',
+        error instanceof Error
+          ? error.message
+          : 'Unable to save your booking. Please try again.'
+      );
+    }
   };
 
   const handleBooking = () => {
-    const trimmedName = studentName.trim();
-    const trimmedEmail = studentEmail.trim();
+    const trimmedStudentId = studentId.trim();
+    const trimmedTopic = topic.trim();
 
-    if (!trimmedName || !trimmedEmail) {
-      Alert.alert(
-        'Missing Information',
-        'Please complete all fields.'
+    let hasError = false;
+
+    if (!/^\d{10}$/.test(trimmedStudentId)) {
+      setStudentIdError(
+        'Student ID must contain exactly 10 digits.'
       );
-      return;
+      hasError = true;
+    } else {
+      setStudentIdError('');
     }
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailPattern.test(trimmedEmail)) {
-      Alert.alert(
-        'Invalid Email',
-        'Please enter a valid student email.'
+    if (trimmedTopic.length < 5) {
+      setTopicError(
+        'Topic must contain at least 5 characters.'
       );
-      return;
+      hasError = true;
+    } else {
+      setTopicError('');
     }
+
+    if (hasError) return;
+
+    if (!session) return;
+
+    const bookings = bookingsQuery.data ?? [];
 
     const conflictingBookings = bookings.filter((booking) => {
       const existingSession = sessions.find(
-        (item) => item.id === booking.sessionId
+        (item) => item.id === booking.session_id
       );
 
-      if (!existingSession) {
-        return false;
-      }
+      if (!existingSession) return false;
 
-      const sameStudent =
-        booking.studentEmail.toLowerCase() ===
-        trimmedEmail.toLowerCase();
-
-      const sameDay =
-        existingSession.day === session.day;
-
-      const overlappingTime = hasTimeConflict(
-        existingSession.startTime,
-        existingSession.endTime,
-        session.startTime,
-        session.endTime
+      return (
+        existingSession.day === session.day &&
+        hasTimeConflict(
+          existingSession.startTime,
+          existingSession.endTime,
+          session.startTime,
+          session.endTime
+        )
       );
-
-      return sameStudent && sameDay && overlappingTime;
     });
 
     if (conflictingBookings.length > 0) {
       const conflictDetails = conflictingBookings
         .map((booking) => {
           const existingSession = sessions.find(
-            (item) => item.id === booking.sessionId
+            (item) => item.id === booking.session_id
           );
 
           return existingSession
@@ -158,8 +183,9 @@ export default function BookingScreen({ route, navigation }: Props) {
           },
           {
             text: 'Book Anyway',
-            onPress: () =>
-              saveBooking(trimmedName, trimmedEmail),
+            onPress: () => {
+              void saveBooking();
+            },
           },
         ]
       );
@@ -167,61 +193,151 @@ export default function BookingScreen({ route, navigation }: Props) {
       return;
     }
 
-    saveBooking(trimmedName, trimmedEmail);
+    void saveBooking();
   };
+
+  if (sessionsQuery.isLoading || bookingsQuery.isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#2563EB" />
+        <Text style={styles.loadingText}>
+          Loading booking information...
+        </Text>
+      </View>
+    );
+  }
+
+  if (sessionsQuery.error || bookingsQuery.error) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.errorText}>
+          Unable to load booking information.
+        </Text>
+
+        <Pressable
+          style={styles.bookButton}
+          onPress={() => {
+            void sessionsQuery.refetch();
+            void bookingsQuery.refetch();
+          }}
+        >
+          <Text style={styles.bookButtonText}>
+            Try Again
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!session) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.errorText}>
+          Tutoring session not found.
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
     >
       <Pressable onPress={() => navigation.goBack()}>
         <Text style={styles.backButton}>← Back</Text>
       </Pressable>
 
       <Text style={styles.heading}>Book a Session</Text>
+
       <Text style={styles.subtitle}>
         Complete your information to request a tutoring session.
       </Text>
 
       <View style={styles.sessionCard}>
         <Text style={styles.cardLabel}>Selected Session</Text>
-        <Text style={styles.sessionTitle}>{session.title}</Text>
-        <Text style={styles.sessionInfo}>{session.day}</Text>
+
+        <Text style={styles.sessionTitle}>
+          {session.title}
+        </Text>
+
+        <Text style={styles.sessionInfo}>
+          {session.day}
+        </Text>
+
         <Text style={styles.sessionInfo}>
           {session.startTime} - {session.endTime}
         </Text>
-        <Text style={styles.sessionInfo}>{session.location}</Text>
+
+        <Text style={styles.sessionInfo}>
+          {session.location}
+        </Text>
+
         <Text style={styles.sessionInfo}>
           Tutor: {session.tutorName}
         </Text>
       </View>
 
-      <Text style={styles.label}>Full Name</Text>
+      <Text style={styles.label}>Student ID</Text>
+
       <TextInput
-        style={styles.input}
-        placeholder="Enter your full name"
-        value={studentName}
-        onChangeText={setStudentName}
-        autoCapitalize="words"
+        style={[
+          styles.input,
+          studentIdError ? styles.inputError : null,
+        ]}
+        placeholder="Enter your 10-digit student ID"
+        value={studentId}
+        onChangeText={(value) => {
+          setStudentId(value.replace(/\D/g, '').slice(0, 10));
+          setStudentIdError('');
+        }}
+        keyboardType="number-pad"
+        maxLength={10}
       />
 
-      <Text style={styles.label}>Student Email</Text>
+      {studentIdError ? (
+        <Text style={styles.errorMessage}>
+          {studentIdError}
+        </Text>
+      ) : null}
+
+      <Text style={styles.label}>Topic to Learn</Text>
+
       <TextInput
-        style={styles.input}
-        placeholder="Enter your student email"
-        value={studentEmail}
-        onChangeText={setStudentEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
+        style={[
+          styles.input,
+          styles.topicInput,
+          topicError ? styles.inputError : null,
+        ]}
+        placeholder="What topic do you need help with?"
+        value={topic}
+        onChangeText={(value) => {
+          setTopic(value);
+          setTopicError('');
+        }}
+        multiline
+        textAlignVertical="top"
       />
+
+      {topicError ? (
+        <Text style={styles.errorMessage}>
+          {topicError}
+        </Text>
+      ) : null}
 
       <Pressable
-        style={styles.bookButton}
+        style={[
+          styles.bookButton,
+          bookingMutation.isPending && styles.disabledButton,
+        ]}
         onPress={handleBooking}
+        disabled={bookingMutation.isPending}
       >
         <Text style={styles.bookButtonText}>
-          Submit Booking
+          {bookingMutation.isPending
+            ? 'Submitting...'
+            : 'Submit Booking'}
         </Text>
       </Pressable>
     </ScrollView>
@@ -236,6 +352,17 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     paddingBottom: 40,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: '#F8FAFC',
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#64748B',
   },
   backButton: {
     color: '#2563EB',
@@ -293,14 +420,29 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 14,
     fontSize: 14,
-    marginBottom: 18,
+    marginBottom: 8,
+    color: '#111827',
+  },
+  topicInput: {
+    minHeight: 100,
+  },
+  inputError: {
+    borderColor: '#DC2626',
+  },
+  errorMessage: {
+    color: '#DC2626',
+    fontSize: 12,
+    marginBottom: 14,
   },
   bookButton: {
     backgroundColor: '#2563EB',
     padding: 16,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 18,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   bookButtonText: {
     color: '#FFFFFF',
@@ -309,7 +451,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     textAlign: 'center',
-    marginTop: 50,
+    marginTop: 20,
     color: '#DC2626',
   },
 });
