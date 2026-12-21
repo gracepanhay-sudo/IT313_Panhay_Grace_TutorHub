@@ -22,7 +22,7 @@ type Props = NativeStackScreenProps<
 
 export default function BookingScreen({ route, navigation }: Props) {
   const { sessionId } = route.params;
-  const { addBooking } = useBookings();
+  const { bookings, addBooking } = useBookings();
 
   const session = sessions.find((item) => item.id === sessionId);
 
@@ -38,6 +38,53 @@ export default function BookingScreen({ route, navigation }: Props) {
       </View>
     );
   }
+
+  const convertTimeToMinutes = (time: string) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  const hasTimeConflict = (
+    existingStart: string,
+    existingEnd: string,
+    newStart: string,
+    newEnd: string
+  ) => {
+    const existingStartMinutes =
+      convertTimeToMinutes(existingStart);
+    const existingEndMinutes =
+      convertTimeToMinutes(existingEnd);
+    const newStartMinutes =
+      convertTimeToMinutes(newStart);
+    const newEndMinutes =
+      convertTimeToMinutes(newEnd);
+
+    return (
+      newStartMinutes < existingEndMinutes &&
+      newEndMinutes > existingStartMinutes
+    );
+  };
+
+  const saveBooking = (name: string, email: string) => {
+    addBooking({
+      id: Date.now().toString(),
+      sessionId: session.id,
+      studentName: name,
+      studentEmail: email,
+      bookedAt: new Date().toISOString(),
+    });
+
+    Alert.alert(
+      'Booking Successful!',
+      `Your booking for ${session.title} has been saved.`,
+      [
+        {
+          text: 'OK',
+          onPress: () => navigation.popToTop(),
+        },
+      ]
+    );
+  };
 
   const handleBooking = () => {
     const trimmedName = studentName.trim();
@@ -61,24 +108,66 @@ export default function BookingScreen({ route, navigation }: Props) {
       return;
     }
 
-    addBooking({
-      id: Date.now().toString(),
-      sessionId: session.id,
-      studentName: trimmedName,
-      studentEmail: trimmedEmail,
-      bookedAt: new Date().toISOString(),
+    const conflictingBookings = bookings.filter((booking) => {
+      const existingSession = sessions.find(
+        (item) => item.id === booking.sessionId
+      );
+
+      if (!existingSession) {
+        return false;
+      }
+
+      const sameStudent =
+        booking.studentEmail.toLowerCase() ===
+        trimmedEmail.toLowerCase();
+
+      const sameDay =
+        existingSession.day === session.day;
+
+      const overlappingTime = hasTimeConflict(
+        existingSession.startTime,
+        existingSession.endTime,
+        session.startTime,
+        session.endTime
+      );
+
+      return sameStudent && sameDay && overlappingTime;
     });
 
-    Alert.alert(
-      'Booking Successful!',
-      `Your booking for ${session.title} has been saved.`,
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.popToTop(),
-        },
-      ]
-    );
+    if (conflictingBookings.length > 0) {
+      const conflictDetails = conflictingBookings
+        .map((booking) => {
+          const existingSession = sessions.find(
+            (item) => item.id === booking.sessionId
+          );
+
+          return existingSession
+            ? `${existingSession.title} (${existingSession.startTime} - ${existingSession.endTime})`
+            : '';
+        })
+        .filter(Boolean)
+        .join('\n');
+
+      Alert.alert(
+        'Schedule Conflict Detected!',
+        `You already have a booking that overlaps with this session.\n\nExisting Booking:\n${conflictDetails}\n\nNew Session:\n${session.title} (${session.startTime} - ${session.endTime})\n\nDo you still want to book this session?`,
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Book Anyway',
+            onPress: () =>
+              saveBooking(trimmedName, trimmedEmail),
+          },
+        ]
+      );
+
+      return;
+    }
+
+    saveBooking(trimmedName, trimmedEmail);
   };
 
   return (

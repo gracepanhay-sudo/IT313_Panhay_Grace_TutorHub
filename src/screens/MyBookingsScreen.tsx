@@ -13,6 +13,80 @@ import { sessions } from '../data/sessions';
 export default function MyBookingsScreen() {
   const { bookings } = useBookings();
 
+  const convertTimeToMinutes = (time: string) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  const hasTimeConflict = (
+    firstStart: string,
+    firstEnd: string,
+    secondStart: string,
+    secondEnd: string
+  ) => {
+    const firstStartMinutes =
+      convertTimeToMinutes(firstStart);
+    const firstEndMinutes =
+      convertTimeToMinutes(firstEnd);
+    const secondStartMinutes =
+      convertTimeToMinutes(secondStart);
+    const secondEndMinutes =
+      convertTimeToMinutes(secondEnd);
+
+    return (
+      firstStartMinutes < secondEndMinutes &&
+      firstEndMinutes > secondStartMinutes
+    );
+  };
+
+  const hasBookingConflict = (bookingId: string) => {
+    const currentBooking = bookings.find(
+      (item) => item.id === bookingId
+    );
+
+    if (!currentBooking) {
+      return false;
+    }
+
+    const currentSession = sessions.find(
+      (item) => item.id === currentBooking.sessionId
+    );
+
+    if (!currentSession) {
+      return false;
+    }
+
+    return bookings.some((otherBooking) => {
+      if (otherBooking.id === currentBooking.id) {
+        return false;
+      }
+
+      const otherSession = sessions.find(
+        (item) => item.id === otherBooking.sessionId
+      );
+
+      if (!otherSession) {
+        return false;
+      }
+
+      const sameStudent =
+        otherBooking.studentEmail.toLowerCase() ===
+        currentBooking.studentEmail.toLowerCase();
+
+      const sameDay =
+        otherSession.day === currentSession.day;
+
+      const overlappingTime = hasTimeConflict(
+        currentSession.startTime,
+        currentSession.endTime,
+        otherSession.startTime,
+        otherSession.endTime
+      );
+
+      return sameStudent && sameDay && overlappingTime;
+    });
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -56,15 +130,34 @@ export default function MyBookingsScreen() {
             return null;
           }
 
+          const hasConflict = hasBookingConflict(item.id);
+
           return (
             <View style={styles.bookingCard}>
               <View style={styles.topRow}>
                 <Text style={styles.category}>
                   {session.category}
                 </Text>
-                <Text style={styles.status}>
-                  Submitted
-                </Text>
+
+                <View
+                  style={[
+                    styles.statusBadge,
+                    hasConflict
+                      ? styles.conflictBadge
+                      : styles.submittedBadge,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.status,
+                      hasConflict
+                        ? styles.conflictText
+                        : styles.submittedText,
+                    ]}
+                  >
+                    {hasConflict ? 'Conflict' : 'Submitted'}
+                  </Text>
+                </View>
               </View>
 
               <Text style={styles.sessionTitle}>
@@ -74,6 +167,15 @@ export default function MyBookingsScreen() {
               <Text style={styles.subject}>
                 {session.subject}
               </Text>
+
+              {hasConflict && (
+                <View style={styles.warningBox}>
+                  <Text style={styles.warningText}>
+                    Schedule conflict detected. This booking overlaps
+                    with another session you have booked.
+                  </Text>
+                </View>
+              )}
 
               <View style={styles.divider} />
 
@@ -190,10 +292,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     overflow: 'hidden',
   },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  submittedBadge: {
+    backgroundColor: '#D1FAE5',
+  },
+  conflictBadge: {
+    backgroundColor: '#FEE2E2',
+  },
   status: {
-    color: '#047857',
     fontSize: 11,
     fontWeight: '700',
+  },
+  submittedText: {
+    color: '#047857',
+  },
+  conflictText: {
+    color: '#DC2626',
   },
   sessionTitle: {
     color: '#111827',
@@ -204,6 +322,19 @@ const styles = StyleSheet.create({
     color: '#2563EB',
     fontSize: 13,
     marginTop: 4,
+  },
+  warningBox: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 12,
+  },
+  warningText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    lineHeight: 18,
   },
   divider: {
     height: 1,
