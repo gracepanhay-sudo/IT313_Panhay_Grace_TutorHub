@@ -34,9 +34,10 @@ const categories = [
 export default function SessionsScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortNearest, setSortNearest] = useState(false);
 
   const filteredSessions = useMemo(() => {
-    return sessions.filter((session) => {
+    const filtered = sessions.filter((session) => {
       const searchText = search.toLowerCase();
 
       const matchesSearch =
@@ -50,7 +51,15 @@ export default function SessionsScreen({ navigation }: Props) {
 
       return matchesSearch && matchesCategory;
     });
-  }, [search, selectedCategory]);
+
+    if (sortNearest) {
+      return [...filtered].sort(
+        (a, b) => a.distanceM - b.distanceM
+      );
+    }
+
+    return filtered;
+  }, [search, selectedCategory, sortNearest]);
 
   return (
     <View style={styles.container}>
@@ -117,10 +126,31 @@ export default function SessionsScreen({ navigation }: Props) {
       </ScrollView>
 
       <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>Available Sessions</Text>
-        <Text style={styles.resultCount}>
-          {filteredSessions.length} found
-        </Text>
+        <View>
+          <Text style={styles.sectionTitle}>
+            Available Sessions
+          </Text>
+          <Text style={styles.resultCount}>
+            {filteredSessions.length} found
+          </Text>
+        </View>
+
+        <Pressable
+          style={[
+            styles.sortButton,
+            sortNearest && styles.activeSortButton,
+          ]}
+          onPress={() => setSortNearest((previous) => !previous)}
+        >
+          <Text
+            style={[
+              styles.sortButtonText,
+              sortNearest && styles.activeSortButtonText,
+            ]}
+          >
+            {sortNearest ? 'Nearest First' : 'Default Order'}
+          </Text>
+        </Pressable>
       </View>
 
       <FlatList
@@ -248,6 +278,26 @@ const styles = StyleSheet.create({
   resultCount: {
     fontSize: 12,
     color: '#6B7280',
+    marginTop: 4,
+  },
+  sortButton: {
+    backgroundColor: '#E5E7EB',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  activeSortButton: {
+    backgroundColor: '#DBEAFE',
+    borderWidth: 1,
+    borderColor: '#93C5FD',
+  },
+  sortButtonText: {
+    color: '#374151',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  activeSortButtonText: {
+    color: '#1D4ED8',
   },
   listContent: {
     paddingTop: 8,
