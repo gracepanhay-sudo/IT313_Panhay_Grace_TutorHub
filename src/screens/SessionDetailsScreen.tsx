@@ -62,9 +62,7 @@ export default function SessionDetailsScreen({
           <View style={styles.divider} />
 
           <Text style={styles.label}>Schedule</Text>
-          <Text style={styles.value}>
-            {session.day}
-          </Text>
+          <Text style={styles.value}>{session.day}</Text>
           <Text style={styles.description}>
             {session.startTime} - {session.endTime}
           </Text>
@@ -89,6 +87,19 @@ export default function SessionDetailsScreen({
             {session.description}
           </Text>
         </View>
+
+        <Pressable
+          style={styles.bookButton}
+          onPress={() =>
+            navigation.navigate('Booking', {
+              sessionId: session.id,
+            })
+          }
+        >
+          <Text style={styles.bookButtonText}>
+            Book This Session
+          </Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -131,6 +142,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
+    paddingBottom: 30,
   },
   sectionTitle: {
     color: '#111827',
@@ -179,5 +191,17 @@ const styles = StyleSheet.create({
     marginTop: 50,
     color: '#6B7280',
     fontSize: 16,
+  },
+  bookButton: {
+    backgroundColor: '#2563EB',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  bookButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

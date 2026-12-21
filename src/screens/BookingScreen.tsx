@@ -1,0 +1,198 @@
+
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  Alert,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { RootStackParamList } from '../navigation/types';
+import { sessions } from '../data/sessions';
+
+type Props = NativeStackScreenProps<
+  RootStackParamList,
+  'Booking'
+>;
+
+export default function BookingScreen({ route, navigation }: Props) {
+  const { sessionId } = route.params;
+
+  const session = sessions.find((item) => item.id === sessionId);
+
+  const [studentName, setStudentName] = useState('');
+  const [studentEmail, setStudentEmail] = useState('');
+
+  if (!session) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Tutoring session not found.</Text>
+      </View>
+    );
+  }
+
+  const handleBooking = () => {
+    const trimmedName = studentName.trim();
+    const trimmedEmail = studentEmail.trim();
+
+    if (!trimmedName || !trimmedEmail) {
+      Alert.alert('Missing Information', 'Please complete all fields.');
+      return;
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(trimmedEmail)) {
+      Alert.alert('Invalid Email', 'Please enter a valid student email.');
+      return;
+    }
+
+    Alert.alert(
+      'Booking Submitted!',
+      `Your booking for ${session.title} has been submitted.`,
+      [
+        {
+          text: 'OK',
+          onPress: () => navigation.popToTop(),
+        },
+      ],
+    );
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable onPress={() => navigation.goBack()}>
+        <Text style={styles.backButton}>← Back</Text>
+      </Pressable>
+
+      <Text style={styles.heading}>Book a Session</Text>
+      <Text style={styles.subtitle}>
+        Complete your information to request a tutoring session.
+      </Text>
+
+      <View style={styles.sessionCard}>
+        <Text style={styles.cardLabel}>Selected Session</Text>
+        <Text style={styles.sessionTitle}>{session.title}</Text>
+        <Text style={styles.sessionInfo}>{session.day}</Text>
+        <Text style={styles.sessionInfo}>
+          {session.startTime} - {session.endTime}
+        </Text>
+        <Text style={styles.sessionInfo}>{session.location}</Text>
+        <Text style={styles.sessionInfo}>Tutor: {session.tutorName}</Text>
+      </View>
+
+      <Text style={styles.label}>Full Name</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter your full name"
+        value={studentName}
+        onChangeText={setStudentName}
+        autoCapitalize="words"
+      />
+
+      <Text style={styles.label}>Student Email</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter your student email"
+        value={studentEmail}
+        onChangeText={setStudentEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+      />
+
+      <Pressable style={styles.bookButton} onPress={handleBooking}>
+        <Text style={styles.bookButtonText}>Submit Booking</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  backButton: {
+    color: '#2563EB',
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 20,
+  },
+  heading: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#111827',
+  },
+  subtitle: {
+    color: '#6B7280',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  sessionCard: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 24,
+  },
+  cardLabel: {
+    color: '#2563EB',
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  sessionTitle: {
+    color: '#111827',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  sessionInfo: {
+    color: '#4B5563',
+    fontSize: 13,
+    marginTop: 4,
+  },
+  label: {
+    color: '#374151',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 10,
+    padding: 14,
+    fontSize: 14,
+    marginBottom: 18,
+  },
+  bookButton: {
+    backgroundColor: '#2563EB',
+    padding: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  bookButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  errorText: {
+    textAlign: 'center',
+    marginTop: 50,
+    color: '#DC2626',
+  },
+});
