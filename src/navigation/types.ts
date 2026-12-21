@@ -7,4 +7,5 @@ export type RootStackParamList = {
   Booking: {
     sessionId: string;
   };
+  MyBookings: undefined;
 };

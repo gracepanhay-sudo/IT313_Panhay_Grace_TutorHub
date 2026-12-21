@@ -6,6 +6,7 @@ import { RootStackParamList } from './types';
 import SessionsScreen from '../screens/SessionsScreen';
 import SessionDetailsScreen from '../screens/SessionDetailsScreen';
 import BookingScreen from '../screens/BookingScreen';
+import MyBookingsScreen from '../screens/MyBookingsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -30,6 +31,11 @@ export default function RootNavigator() {
       <Stack.Screen
         name="Booking"
         component={BookingScreen}
+      />
+
+      <Stack.Screen
+        name="MyBookings"
+        component={MyBookingsScreen}
       />
     </Stack.Navigator>
   );

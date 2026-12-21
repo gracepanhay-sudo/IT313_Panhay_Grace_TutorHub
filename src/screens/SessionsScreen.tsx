@@ -56,10 +56,24 @@ export default function SessionsScreen({ navigation }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.appName}>TutorHub</Text>
-        <Text style={styles.heading}>Find a Peer Tutor</Text>
-        <Text style={styles.subtitle}>
-          Learn together. Grow together.
-        </Text>
+
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <Text style={styles.heading}>Find a Peer Tutor</Text>
+            <Text style={styles.subtitle}>
+              Learn together. Grow together.
+            </Text>
+          </View>
+
+          <Pressable
+            style={styles.bookingsButton}
+            onPress={() => navigation.navigate('MyBookings')}
+          >
+            <Text style={styles.bookingsButtonText}>
+              My Bookings
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <TextInput
@@ -153,15 +167,35 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 12,
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerText: {
+    flex: 1,
+    marginRight: 8,
+  },
   heading: {
     color: '#FFFFFF',
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: '800',
   },
   subtitle: {
     color: '#DBEAFE',
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 5,
+  },
+  bookingsButton: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  bookingsButtonText: {
+    color: '#2563EB',
+    fontSize: 12,
+    fontWeight: '700',
   },
   searchInput: {
     backgroundColor: '#FFFFFF',

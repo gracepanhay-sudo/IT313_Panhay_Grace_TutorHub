@@ -13,6 +13,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { RootStackParamList } from '../navigation/types';
 import { sessions } from '../data/sessions';
+import { useBookings } from '../context/BookingContext';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -21,6 +22,7 @@ type Props = NativeStackScreenProps<
 
 export default function BookingScreen({ route, navigation }: Props) {
   const { sessionId } = route.params;
+  const { addBooking } = useBookings();
 
   const session = sessions.find((item) => item.id === sessionId);
 
@@ -30,7 +32,9 @@ export default function BookingScreen({ route, navigation }: Props) {
   if (!session) {
     return (
       <View style={styles.container}>
-        <Text style={styles.errorText}>Tutoring session not found.</Text>
+        <Text style={styles.errorText}>
+          Tutoring session not found.
+        </Text>
       </View>
     );
   }
@@ -40,31 +44,48 @@ export default function BookingScreen({ route, navigation }: Props) {
     const trimmedEmail = studentEmail.trim();
 
     if (!trimmedName || !trimmedEmail) {
-      Alert.alert('Missing Information', 'Please complete all fields.');
+      Alert.alert(
+        'Missing Information',
+        'Please complete all fields.'
+      );
       return;
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(trimmedEmail)) {
-      Alert.alert('Invalid Email', 'Please enter a valid student email.');
+      Alert.alert(
+        'Invalid Email',
+        'Please enter a valid student email.'
+      );
       return;
     }
 
+    addBooking({
+      id: Date.now().toString(),
+      sessionId: session.id,
+      studentName: trimmedName,
+      studentEmail: trimmedEmail,
+      bookedAt: new Date().toISOString(),
+    });
+
     Alert.alert(
-      'Booking Submitted!',
-      `Your booking for ${session.title} has been submitted.`,
+      'Booking Successful!',
+      `Your booking for ${session.title} has been saved.`,
       [
         {
           text: 'OK',
           onPress: () => navigation.popToTop(),
         },
-      ],
+      ]
     );
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <Pressable onPress={() => navigation.goBack()}>
         <Text style={styles.backButton}>← Back</Text>
       </Pressable>
@@ -82,7 +103,9 @@ export default function BookingScreen({ route, navigation }: Props) {
           {session.startTime} - {session.endTime}
         </Text>
         <Text style={styles.sessionInfo}>{session.location}</Text>
-        <Text style={styles.sessionInfo}>Tutor: {session.tutorName}</Text>
+        <Text style={styles.sessionInfo}>
+          Tutor: {session.tutorName}
+        </Text>
       </View>
 
       <Text style={styles.label}>Full Name</Text>
@@ -104,8 +127,13 @@ export default function BookingScreen({ route, navigation }: Props) {
         autoCapitalize="none"
       />
 
-      <Pressable style={styles.bookButton} onPress={handleBooking}>
-        <Text style={styles.bookButtonText}>Submit Booking</Text>
+      <Pressable
+        style={styles.bookButton}
+        onPress={handleBooking}
+      >
+        <Text style={styles.bookButtonText}>
+          Submit Booking
+        </Text>
       </Pressable>
     </ScrollView>
   );
