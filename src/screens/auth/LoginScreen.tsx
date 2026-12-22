@@ -59,7 +59,7 @@ export default function LoginScreen({ navigation }: Props) {
       <TextInput
         style={styles.input}
         placeholder="Enter your email"
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor="#A78BBA"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -73,7 +73,7 @@ export default function LoginScreen({ navigation }: Props) {
         <TextInput
           style={styles.passwordInput}
           placeholder="Enter your password"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor="#A78BBA"
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!showPassword}
@@ -120,24 +120,24 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 25,
-    backgroundColor: '#9e6fb4',
+    backgroundColor: '#F5F0FF',
   },
   logo: {
-    fontSize: 18,
+    fontSize: 30,
     fontWeight: '800',
-    color: '#956bd8',
+    color: '#6D28D9',
     textAlign: 'center',
     marginBottom: 25,
   },
   heading: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#111827',
+    color: '#3B0764',
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: '#64748B',
+    color: '#7C6A91',
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 35,
@@ -145,24 +145,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
+    color: '#4C1D75',
     marginBottom: 8,
   },
   input: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: '#DDD0F5',
     borderRadius: 10,
     padding: 14,
     marginBottom: 18,
-    color: '#111827',
+    color: '#3B0764',
   },
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: '#DDD0F5',
     borderRadius: 10,
     paddingHorizontal: 14,
     marginBottom: 18,
@@ -170,19 +170,19 @@ const styles = StyleSheet.create({
   passwordInput: {
     flex: 1,
     paddingVertical: 14,
-    color: '#111827',
+    color: '#3B0764',
   },
   toggleButton: {
     paddingVertical: 8,
     paddingLeft: 10,
   },
   togglePassword: {
-    color: '#2563EB',
+    color: '#7C3AED',
     fontSize: 13,
     fontWeight: '700',
   },
   button: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#7C3AED',
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
@@ -202,11 +202,11 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   registerText: {
-    color: '#64748B',
+    color: '#7C6A91',
     fontSize: 13,
   },
   registerLink: {
-    color: '#2563EB',
+    color: '#6D28D9',
     fontSize: 13,
     fontWeight: '700',
   },
