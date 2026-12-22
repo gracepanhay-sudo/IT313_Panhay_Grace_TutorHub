@@ -19,13 +19,13 @@ export default function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#2563EB',
+        tabBarActiveTintColor: '#9c71be',
         tabBarInactiveTintColor: '#6B7280',
         tabBarStyle: {
           height: 65,
           paddingBottom: 8,
           paddingTop: 8,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: '#f3e5fa',
           borderTopColor: '#E5E7EB',
         },
         tabBarLabelStyle: {
