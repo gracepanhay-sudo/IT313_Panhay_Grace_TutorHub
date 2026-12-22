@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "TutorHub",
-    "slug": "TutorHub",
+    "slug": "tutorhub",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,10 +16,28 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.greyspsteam.tutorhub"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5181e775-0c40-4465-8005-2faac74a01f1"
+      }
+    },
+    "owner": "greysps-team",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#E6F4FE",
+          "imageWidth": 200
+        }
+      ]
+    ]
   }
 }

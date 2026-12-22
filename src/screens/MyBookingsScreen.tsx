@@ -13,11 +13,18 @@ import {
 import {
   useBookings,
   useCancelBooking,
+  useCheckInBooking,
 } from '../hooks/useBookings';
 
 import { useSessions } from '../hooks/useSessions';
 
-import { DatabaseBooking, DatabaseSession } from '../types/tutoring';
+import {
+  calculateDistance,
+  getCurrentLocation,
+  isWithinCheckInRange,
+} from '../services/locationService';
+
+import { DatabaseBooking } from '../types/tutoring';
 
 const formatTime = (time: string) => time.slice(0, 5);
 
@@ -44,6 +51,7 @@ export default function MyBookingsScreen() {
   const bookingsQuery = useBookings();
   const sessionsQuery = useSessions();
   const cancelMutation = useCancelBooking();
+  const checkInMutation = useCheckInBooking();
 
   const bookings = bookingsQuery.data ?? [];
   const sessions = sessionsQuery.data ?? [];
@@ -116,6 +124,58 @@ export default function MyBookingsScreen() {
     );
   };
 
+  const handleCheckIn = async (booking: DatabaseBooking) => {
+    const session = findSession(booking.session_id);
+
+    if (!session) {
+      Alert.alert('Error', 'Session information is unavailable.');
+      return;
+    }
+
+    if (booking.checked_in) {
+      Alert.alert('Already Checked In', 'You have checked in already.');
+      return;
+    }
+
+    try {
+      const currentLocation = await getCurrentLocation();
+
+      const distance = calculateDistance(
+        currentLocation.latitude,
+        currentLocation.longitude,
+        Number(session.lat),
+        Number(session.lng)
+      );
+
+      if (!isWithinCheckInRange(distance)) {
+        Alert.alert(
+          'Too Far Away',
+          `You are approximately ${Math.round(distance)} meters away. You must be within 200 meters of the tutoring location to check in.`
+        );
+        return;
+      }
+
+      checkInMutation.mutate(booking.id, {
+        onSuccess: () => {
+          Alert.alert(
+            'Check-in Successful',
+            'Your attendance has been recorded!'
+          );
+        },
+        onError: (error) => {
+          Alert.alert('Check-in Failed', error.message);
+        },
+      });
+    } catch (error) {
+      Alert.alert(
+        'Location Error',
+        error instanceof Error
+          ? error.message
+          : 'Unable to get your current location.'
+      );
+    }
+  };
+
   if (bookingsQuery.isLoading || sessionsQuery.isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -155,19 +215,14 @@ export default function MyBookingsScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.appName}>TutorHub</Text>
-
         <Text style={styles.heading}>My Bookings</Text>
-
         <Text style={styles.subtitle}>
           View and manage your tutoring sessions.
         </Text>
       </View>
 
       <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>
-          Your Reservations
-        </Text>
-
+        <Text style={styles.sectionTitle}>Your Reservations</Text>
         <Text style={styles.count}>
           {bookings.length} booking(s)
         </Text>
@@ -185,10 +240,7 @@ export default function MyBookingsScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>
-              No Bookings Yet
-            </Text>
-
+            <Text style={styles.emptyTitle}>No Bookings Yet</Text>
             <Text style={styles.emptyText}>
               Your booked tutoring sessions will appear here.
             </Text>
@@ -222,20 +274,28 @@ export default function MyBookingsScreen() {
                 <View
                   style={[
                     styles.statusBadge,
-                    hasConflict
-                      ? styles.conflictBadge
-                      : styles.submittedBadge,
+                    item.checked_in
+                      ? styles.checkedInBadge
+                      : hasConflict
+                        ? styles.conflictBadge
+                        : styles.submittedBadge,
                   ]}
                 >
                   <Text
                     style={[
                       styles.status,
-                      hasConflict
-                        ? styles.conflictText
-                        : styles.submittedText,
+                      item.checked_in
+                        ? styles.checkedInText
+                        : hasConflict
+                          ? styles.conflictText
+                          : styles.submittedText,
                     ]}
                   >
-                    {hasConflict ? 'Conflict' : 'Submitted'}
+                    {item.checked_in
+                      ? 'Checked In'
+                      : hasConflict
+                        ? 'Conflict'
+                        : 'Submitted'}
                   </Text>
                 </View>
               </View>
@@ -260,14 +320,10 @@ export default function MyBookingsScreen() {
               <View style={styles.divider} />
 
               <Text style={styles.label}>Student ID</Text>
-              <Text style={styles.value}>
-                {item.student_id}
-              </Text>
+              <Text style={styles.value}>{item.student_id}</Text>
 
               <Text style={styles.label}>Tutoring Topic</Text>
-              <Text style={styles.value}>
-                {item.topic}
-              </Text>
+              <Text style={styles.value}>{item.topic}</Text>
 
               <Text style={styles.label}>Schedule</Text>
               <Text style={styles.value}>
@@ -276,9 +332,7 @@ export default function MyBookingsScreen() {
               </Text>
 
               <Text style={styles.label}>Location</Text>
-              <Text style={styles.value}>
-                {session.room}
-              </Text>
+              <Text style={styles.value}>{session.room}</Text>
 
               <Text style={styles.label}>Booking Date</Text>
               <Text style={styles.value}>
@@ -287,12 +341,31 @@ export default function MyBookingsScreen() {
 
               <Pressable
                 style={[
-                  styles.cancelButton,
-                  cancelMutation.isPending &&
+                  styles.checkInButton,
+                  (item.checked_in || checkInMutation.isPending) &&
                     styles.disabledButton,
                 ]}
-                disabled={cancelMutation.isPending}
+                disabled={
+                  item.checked_in || checkInMutation.isPending
+                }
+                onPress={() => handleCheckIn(item)}
+              >
+                <Text style={styles.checkInButtonText}>
+                  {item.checked_in
+                    ? 'Already Checked In'
+                    : checkInMutation.isPending
+                      ? 'Checking Location...'
+                      : 'Check In'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.cancelButton,
+                  cancelMutation.isPending && styles.disabledButton,
+                ]}
                 onPress={() => handleCancelBooking(item.id)}
+                disabled={cancelMutation.isPending}
               >
                 <Text style={styles.cancelButtonText}>
                   {cancelMutation.isPending
@@ -395,6 +468,9 @@ const styles = StyleSheet.create({
   conflictBadge: {
     backgroundColor: '#dad0df',
   },
+  checkedInBadge: {
+    backgroundColor: '#D1FAE5',
+  },
   status: {
     fontSize: 11,
     fontWeight: '700',
@@ -404,6 +480,9 @@ const styles = StyleSheet.create({
   },
   conflictText: {
     color: '#a587bd',
+  },
+  checkedInText: {
+    color: '#047857',
   },
   sessionTitle: {
     color: '#e0dde2',
@@ -491,12 +570,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
+  checkInButton: {
+    backgroundColor: '#8f52b8',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  checkInButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   cancelButton: {
     backgroundColor: '#58555c',
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 18,
+    marginTop: 10,
   },
   cancelButtonText: {
     color: '#ede7f1',

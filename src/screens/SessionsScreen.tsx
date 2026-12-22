@@ -1,5 +1,10 @@
 
-import React, { useMemo, useState } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useCallback,
+} from 'react';
+
 import {
   View,
   Text,
@@ -21,6 +26,7 @@ import { useSessions } from '../hooks/useSessions';
 import { useAuth } from '../context/AuthContext';
 import { logoutUser } from '../services/authApi';
 import { TutoringSession } from '../types/tutoring';
+
 import {
   RootStackParamList,
   MainTabParamList,
@@ -56,7 +62,43 @@ export default function SessionsScreen({ navigation }: Props) {
     isRefetching,
   } = useSessions();
 
-  const handleLogout = () => {
+  const sessions: TutoringSession[] = useMemo(() => {
+    if (!data) return [];
+
+    return data.map((item) => ({
+      id: item.id,
+      title: `${item.subject} Tutoring`,
+      subject: item.subject,
+      tutorName: item.tutor,
+      tutorYear: 'Peer Tutor',
+      description: item.description,
+      day: item.day,
+      startTime: item.start_time,
+      endTime: item.end_time,
+      location: item.room,
+      category: item.category,
+      distanceM: 0,
+    }));
+  }, [data]);
+
+  const filteredSessions = useMemo(() => {
+    const searchText = search.toLowerCase().trim();
+
+    return sessions.filter((item) => {
+      const matchesSearch =
+        item.title.toLowerCase().includes(searchText) ||
+        item.subject.toLowerCase().includes(searchText) ||
+        item.tutorName.toLowerCase().includes(searchText);
+
+      const matchesCategory =
+        selectedCategory === 'All' ||
+        item.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    });
+  }, [sessions, search, selectedCategory]);
+
+  const handleLogout = useCallback(() => {
     Alert.alert(
       'Logout',
       'Are you sure you want to logout from TutorHub?',
@@ -72,11 +114,11 @@ export default function SessionsScreen({ navigation }: Props) {
             try {
               setLoggingOut(true);
               await logoutUser();
-            } catch (error) {
+            } catch (logoutError) {
               Alert.alert(
                 'Logout Failed',
-                error instanceof Error
-                  ? error.message
+                logoutError instanceof Error
+                  ? logoutError.message
                   : 'Something went wrong.'
               );
             } finally {
@@ -86,45 +128,30 @@ export default function SessionsScreen({ navigation }: Props) {
         },
       ]
     );
-  };
+  }, []);
 
-  const sessions: TutoringSession[] = useMemo(() => {
-    if (!data) {
-      return [];
-    }
+  const handleSessionPress = useCallback(
+    (sessionId: number) => {
+      navigation.navigate('SessionDetails', {
+        sessionId,
+      });
+    },
+    [navigation]
+  );
 
-    return data.map((session) => ({
-      id: session.id,
-      title: `${session.subject} Tutoring`,
-      subject: session.subject,
-      tutorName: session.tutor,
-      tutorYear: 'Peer Tutor',
-      description: session.description,
-      day: session.day,
-      startTime: session.start_time,
-      endTime: session.end_time,
-      location: session.room,
-      category: session.category,
-      distanceM: 0,
-    }));
-  }, [data]);
+  const renderSession = useCallback(
+    ({ item }: { item: TutoringSession }) => (
+      <SessionCard
+        session={item}
+        onPress={() => handleSessionPress(item.id)}
+      />
+    ),
+    [handleSessionPress]
+  );
 
-  const filteredSessions = useMemo(() => {
-    const searchText = search.toLowerCase().trim();
-
-    return sessions.filter((session) => {
-      const matchesSearch =
-        session.title.toLowerCase().includes(searchText) ||
-        session.subject.toLowerCase().includes(searchText) ||
-        session.tutorName.toLowerCase().includes(searchText);
-
-      const matchesCategory =
-        selectedCategory === 'All' ||
-        session.category === selectedCategory;
-
-      return matchesSearch && matchesCategory;
-    });
-  }, [sessions, search, selectedCategory]);
+  const handleRefresh = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
   if (isLoading) {
     return <StatusView loading />;
@@ -134,9 +161,7 @@ export default function SessionsScreen({ navigation }: Props) {
     return (
       <StatusView
         error={error.message}
-        onRetry={() => {
-          void refetch();
-        }}
+        onRetry={handleRefresh}
       />
     );
   }
@@ -228,16 +253,7 @@ export default function SessionsScreen({ navigation }: Props) {
       <FlatList
         data={filteredSessions}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <SessionCard
-            session={item}
-            onPress={() => {
-              navigation.navigate('SessionDetails', {
-                sessionId: item.id,
-              });
-            }}
-          />
-        )}
+        renderItem={renderSession}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             No tutoring sessions found.
@@ -246,9 +262,10 @@ export default function SessionsScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshing={isRefetching}
-        onRefresh={() => {
-          void refetch();
-        }}
+        onRefresh={handleRefresh}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
       />
     </View>
   );

@@ -9,6 +9,7 @@ import {
   getBookings,
   createBooking,
   cancelBooking,
+  checkInBooking,
 } from '../services/bookingsApi';
 
 export function useBookings() {
@@ -36,6 +37,19 @@ export function useCancelBooking() {
 
   return useMutation({
     mutationFn: cancelBooking,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['bookings'],
+      });
+    },
+  });
+}
+
+export function useCheckInBooking() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: checkInBooking,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ['bookings'],
