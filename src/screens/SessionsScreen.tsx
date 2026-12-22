@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   searchInput: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#f3e8fa',
     marginHorizontal: 16,
     marginTop: 18,
     marginBottom: 18,
@@ -373,10 +373,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   selectedChip: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#7747c9',
   },
   selectedCategoryText: {
-    color: '#FFFFFF',
+    color: '#efe5f5',
   },
   listHeader: {
     paddingHorizontal: 16,
