@@ -20,11 +20,53 @@ import {
   useBookSession,
 } from '../hooks/useBookings';
 import { TutoringSession } from '../types/tutoring';
+import { scheduleSessionReminder } from '../services/notificationService';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'Booking'
 >;
+
+function getSessionDate(
+  day: string,
+  startTime: string
+): Date | null {
+  const weekdays: Record<string, number> = {
+    sun: 0,
+    mon: 1,
+    tue: 2,
+    wed: 3,
+    thu: 4,
+    fri: 5,
+    sat: 6,
+  };
+
+  const weekday = weekdays[day.trim().toLowerCase().slice(0, 3)];
+
+  if (weekday === undefined) return null;
+
+  const timeMatch = startTime.match(/^(\d{1,2}):(\d{2})/);
+
+  if (!timeMatch) return null;
+
+  const hours = Number(timeMatch[1]);
+  const minutes = Number(timeMatch[2]);
+
+  if (hours > 23 || minutes > 59) return null;
+
+  const sessionDate = new Date();
+  const difference =
+    (weekday - sessionDate.getDay() + 7) % 7;
+
+  sessionDate.setDate(sessionDate.getDate() + difference);
+  sessionDate.setHours(hours, minutes, 0, 0);
+
+  if (sessionDate.getTime() <= Date.now()) {
+    sessionDate.setDate(sessionDate.getDate() + 7);
+  }
+
+  return sessionDate;
+}
 
 export default function BookingScreen({
   route,
@@ -91,9 +133,35 @@ export default function BookingScreen({
         topic: topic.trim(),
       });
 
+      let reminderMessage = '';
+
+      try {
+        const sessionDate = getSessionDate(
+          session.day,
+          session.startTime
+        );
+
+        if (sessionDate) {
+          const notificationId = await scheduleSessionReminder(
+            session.subject,
+            sessionDate
+          );
+
+          reminderMessage = notificationId
+            ? '\n\nA reminder has been scheduled 30 minutes before your session.'
+            : '\n\nNo reminder was scheduled because the session is too near or has already started.';
+        } else {
+          reminderMessage =
+            '\n\nReminder unavailable: invalid session date or time.';
+        }
+      } catch {
+        reminderMessage =
+          '\n\nBooking saved, but notification permission was not granted or the reminder could not be scheduled.';
+      }
+
       Alert.alert(
         'Booking Successful!',
-        `Your booking for ${session.title} has been saved.`,
+        `Your booking for ${session.title} has been saved.${reminderMessage}`,
         [
           {
             text: 'OK',
@@ -135,9 +203,7 @@ export default function BookingScreen({
       setTopicError('');
     }
 
-    if (hasError) return;
-
-    if (!session) return;
+    if (hasError || !session) return;
 
     const bookings = bookingsQuery.data ?? [];
 
