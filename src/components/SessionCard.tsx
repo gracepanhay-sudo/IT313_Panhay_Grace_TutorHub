@@ -88,7 +88,7 @@ export default function SessionCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#e7d2f8',
     padding: 16,
     marginHorizontal: 16,
     marginVertical: 8,
