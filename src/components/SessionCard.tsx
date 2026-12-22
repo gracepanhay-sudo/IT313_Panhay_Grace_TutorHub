@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#d6bfec',
     elevation: 3,
     shadowColor: '#000000',
     shadowOffset: {
@@ -115,8 +115,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   category: {
-    backgroundColor: '#E0F2FE',
-    color: '#0369A1',
+    backgroundColor: '#e6c4fd',
+    color: '#776180',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   },
   subject: {
     fontSize: 13,
-    color: '#2563EB',
+    color: '#9774c4',
     fontWeight: '600',
   },
   divider: {
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   viewDetails: {
-    color: '#2563EB',
+    color: '#885ba1',
     fontSize: 13,
     fontWeight: '700',
   },
