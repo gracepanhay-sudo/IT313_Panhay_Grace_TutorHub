@@ -65,12 +65,12 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#DC2626',
+    color: '#906cad',
     marginBottom: 8,
   },
   button: {
     marginTop: 16,
-    backgroundColor: '#2563EB',
+    backgroundColor: '#73498f',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
