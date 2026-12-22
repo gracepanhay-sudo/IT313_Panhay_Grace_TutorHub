@@ -413,7 +413,7 @@ export default function BookingScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#cdbadd',
   },
   content: {
     padding: 20,
@@ -424,14 +424,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#c8b5d8',
   },
   loadingText: {
     marginTop: 12,
-    color: '#64748B',
+    color: '#ebe2f1',
   },
   backButton: {
-    color: '#2563EB',
+    color: '#7f64a1',
     fontSize: 15,
     fontWeight: '600',
     marginBottom: 20,
@@ -439,69 +439,69 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#111827',
+    color: '#6b5e7c',
   },
   subtitle: {
-    color: '#6B7280',
+    color: '#6b4485',
     fontSize: 14,
     lineHeight: 21,
     marginTop: 6,
     marginBottom: 20,
   },
   sessionCard: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
+    backgroundColor: '#ecd9f7',
+    borderColor: '#d1a1f8',
     borderWidth: 1,
     borderRadius: 14,
     padding: 16,
     marginBottom: 24,
   },
   cardLabel: {
-    color: '#2563EB',
+    color: '#875f99',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 8,
   },
   sessionTitle: {
-    color: '#111827',
+    color: '#7d51a1',
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 8,
   },
   sessionInfo: {
-    color: '#4B5563',
+    color: '#733d92',
     fontSize: 13,
     marginTop: 4,
   },
   label: {
-    color: '#374151',
+    color: '#67427c',
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#ebd8fc',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: '#d699ee',
     borderRadius: 10,
     padding: 14,
     fontSize: 14,
     marginBottom: 8,
-    color: '#111827',
+    color: '#9351b9',
   },
   topicInput: {
     minHeight: 100,
   },
   inputError: {
-    borderColor: '#DC2626',
+    borderColor: '#9e66c4',
   },
   errorMessage: {
-    color: '#DC2626',
+    color: '#9763c2',
     fontSize: 12,
     marginBottom: 14,
   },
   bookButton: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#9b72bd',
     padding: 16,
     borderRadius: 10,
     alignItems: 'center',
@@ -518,6 +518,6 @@ const styles = StyleSheet.create({
   errorText: {
     textAlign: 'center',
     marginTop: 20,
-    color: '#DC2626',
+    color: '#82499c',
   },
 });
