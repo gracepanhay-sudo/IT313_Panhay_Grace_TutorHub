@@ -200,7 +200,7 @@ export default function SessionsScreen({ navigation }: Props) {
       <TextInput
         style={styles.searchInput}
         placeholder="Search subjects, tutors..."
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor="#A78BBA"
         value={search}
         onChangeText={setSearch}
       />
@@ -274,10 +274,10 @@ export default function SessionsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F5F0FF',
   },
   header: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#a279e4',
     paddingHorizontal: 20,
     paddingTop: 55,
     paddingBottom: 25,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 22,
   },
   appName: {
-    color: '#BFDBFE',
+    color: '#DDD6FE',
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 12,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   subtitle: {
-    color: '#DBEAFE',
+    color: '#EDE9FE',
     fontSize: 12,
     marginTop: 5,
   },
@@ -313,12 +313,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   logoutButton: {
-    backgroundColor: '#1D4ED8',
+    backgroundColor: '#786c8b',
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: '#ae9bfa',
   },
   logoutButtonText: {
     color: '#FFFFFF',
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   userEmail: {
-    color: '#DBEAFE',
+    color: '#EDE9FE',
     fontSize: 11,
     marginTop: 15,
   },
@@ -339,14 +339,14 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#DDD0F5',
     fontSize: 14,
-    color: '#111827',
+    color: '#3B0764',
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#111827',
+    color: '#3B0764',
   },
   categoryScroll: {
     flexGrow: 0,
@@ -362,18 +362,18 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 15,
     borderRadius: 20,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#c8badd',
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
   },
   categoryText: {
-    color: '#374151',
+    color: '#5B3B78',
     fontSize: 12,
     fontWeight: '600',
   },
   selectedChip: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#7C3AED',
   },
   selectedCategoryText: {
     color: '#FFFFFF',
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   },
   resultCount: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#8B7A9E',
     marginTop: 4,
   },
   listContent: {
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: 'center',
-    color: '#6B7280',
+    color: '#8B7A9E',
     marginTop: 40,
     fontSize: 14,
   },
