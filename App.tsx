@@ -2,17 +2,32 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import RootNavigator from './src/navigation/RootNavigator';
 import { BookingProvider } from './src/context/BookingContext';
+import { AuthProvider } from './src/context/AuthContext';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 1000 * 60 * 5,
+    },
+  },
+});
 
 export default function App() {
   return (
-    <BookingProvider>
-      <NavigationContainer>
-        <StatusBar style="light" />
-        <RootNavigator />
-      </NavigationContainer>
-    </BookingProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BookingProvider>
+          <NavigationContainer>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </NavigationContainer>
+        </BookingProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

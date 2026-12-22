@@ -3,7 +3,7 @@ import { TutoringSession } from '../types/tutoring';
 
 export const sessions: TutoringSession[] = [
   {
-    id: '1',
+    id: 1,
     title: 'Introduction to Programming',
     subject: 'Programming',
     tutorName: 'Alex Santos',
@@ -17,7 +17,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 100,
   },
   {
-    id: '2',
+    id: 2,
     title: 'Database Fundamentals',
     subject: 'Database',
     tutorName: 'Jamie Cruz',
@@ -31,7 +31,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 150,
   },
   {
-    id: '3',
+    id: 3,
     title: 'Web Development Basics',
     subject: 'Web Development',
     tutorName: 'Taylor Reyes',
@@ -45,7 +45,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 200,
   },
   {
-    id: '4',
+    id: 4,
     title: 'Object-Oriented Programming',
     subject: 'OOP',
     tutorName: 'Morgan Garcia',
@@ -59,7 +59,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 250,
   },
   {
-    id: '5',
+    id: 5,
     title: 'Computer Networking',
     subject: 'Networking',
     tutorName: 'Jordan Flores',
@@ -73,7 +73,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 300,
   },
   {
-    id: '6',
+    id: 6,
     title: 'UI/UX Design Fundamentals',
     subject: 'UI/UX Design',
     tutorName: 'Casey Lim',
@@ -87,7 +87,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 180,
   },
   {
-    id: '7',
+    id: 7,
     title: 'Mobile App Development',
     subject: 'Mobile Programming',
     tutorName: 'Riley Tan',
@@ -101,7 +101,7 @@ export const sessions: TutoringSession[] = [
     distanceM: 120,
   },
   {
-    id: '8',
+    id: 8,
     title: 'Information Security Basics',
     subject: 'Cybersecurity',
     tutorName: 'Avery Diaz',

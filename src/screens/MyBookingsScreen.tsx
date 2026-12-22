@@ -311,10 +311,10 @@ export default function MyBookingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#ab96be',
   },
   header: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#b387c4',
     paddingHorizontal: 20,
     paddingTop: 35,
     paddingBottom: 28,
@@ -322,8 +322,8 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 22,
   },
   appName: {
-    color: '#BFDBFE',
-    fontSize: 14,
+    color: '#d3cfd6',
+    fontSize: 18,
     fontWeight: '700',
   },
   heading: {
@@ -360,12 +360,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   bookingCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#bf93d8',
     borderRadius: 14,
     padding: 16,
     marginVertical: 8,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#bfb3cf',
     elevation: 2,
   },
   topRow: {
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   category: {
-    color: '#0369A1',
+    color: '#a98fb8',
     backgroundColor: '#E0F2FE',
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -390,28 +390,28 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   submittedBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#e6e3e9',
   },
   conflictBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#dad0df',
   },
   status: {
     fontSize: 11,
     fontWeight: '700',
   },
   submittedText: {
-    color: '#047857',
+    color: '#b78bd4',
   },
   conflictText: {
-    color: '#DC2626',
+    color: '#a587bd',
   },
   sessionTitle: {
-    color: '#111827',
+    color: '#e0dde2',
     fontSize: 18,
     fontWeight: '700',
   },
   subject: {
-    color: '#2563EB',
+    color: '#e8cff8',
     fontSize: 13,
     marginTop: 4,
   },
@@ -434,13 +434,13 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   label: {
-    color: '#6B7280',
+    color: '#8b58a8',
     fontSize: 11,
     fontWeight: '600',
     marginTop: 10,
   },
   value: {
-    color: '#374151',
+    color: '#4d4652',
     fontSize: 13,
     marginTop: 3,
   },
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   emptyText: {
-    color: '#6B7280',
+    color: '#ab8ac5',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 8,
@@ -467,10 +467,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 25,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#b08fbb',
   },
   infoText: {
-    color: '#6B7280',
+    color: '#a695b1',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 10,
@@ -492,14 +492,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   cancelButton: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#58555c',
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
     marginTop: 18,
   },
   cancelButtonText: {
-    color: '#DC2626',
+    color: '#ede7f1',
     fontSize: 13,
     fontWeight: '700',
   },
