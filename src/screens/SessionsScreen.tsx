@@ -8,17 +8,27 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  Alert,
 } from 'react-native';
 
+import { CompositeScreenProps } from '@react-navigation/native';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import SessionCard from '../components/SessionCard';
-import { sessions } from '../data/sessions';
-import { RootStackParamList } from '../navigation/types';
-
-type Props = NativeStackScreenProps<
+import StatusView from '../components/StatusView';
+import { useSessions } from '../hooks/useSessions';
+import { useAuth } from '../context/AuthContext';
+import { logoutUser } from '../services/authApi';
+import { TutoringSession } from '../types/tutoring';
+import {
   RootStackParamList,
-  'Sessions'
+  MainTabParamList,
+} from '../navigation/types';
+
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Sessions'>,
+  NativeStackScreenProps<RootStackParamList, 'MainTabs'>
 >;
 
 const categories = [
@@ -34,12 +44,75 @@ const categories = [
 export default function SessionsScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortNearest, setSortNearest] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const { session } = useAuth();
+
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useSessions();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout from TutorHub?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setLoggingOut(true);
+              await logoutUser();
+            } catch (error) {
+              Alert.alert(
+                'Logout Failed',
+                error instanceof Error
+                  ? error.message
+                  : 'Something went wrong.'
+              );
+            } finally {
+              setLoggingOut(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const sessions: TutoringSession[] = useMemo(() => {
+    if (!data) {
+      return [];
+    }
+
+    return data.map((session) => ({
+      id: session.id,
+      title: `${session.subject} Tutoring`,
+      subject: session.subject,
+      tutorName: session.tutor,
+      tutorYear: 'Peer Tutor',
+      description: session.description,
+      day: session.day,
+      startTime: session.start_time,
+      endTime: session.end_time,
+      location: session.room,
+      category: session.category,
+      distanceM: 0,
+    }));
+  }, [data]);
 
   const filteredSessions = useMemo(() => {
-    const filtered = sessions.filter((session) => {
-      const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
+    return sessions.filter((session) => {
       const matchesSearch =
         session.title.toLowerCase().includes(searchText) ||
         session.subject.toLowerCase().includes(searchText) ||
@@ -51,15 +124,22 @@ export default function SessionsScreen({ navigation }: Props) {
 
       return matchesSearch && matchesCategory;
     });
+  }, [sessions, search, selectedCategory]);
 
-    if (sortNearest) {
-      return [...filtered].sort(
-        (a, b) => a.distanceM - b.distanceM
-      );
-    }
+  if (isLoading) {
+    return <StatusView loading />;
+  }
 
-    return filtered;
-  }, [search, selectedCategory, sortNearest]);
+  if (error && !data) {
+    return (
+      <StatusView
+        error={error.message}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -74,15 +154,22 @@ export default function SessionsScreen({ navigation }: Props) {
             </Text>
           </View>
 
-          <Pressable
-            style={styles.bookingsButton}
-            onPress={() => navigation.navigate('MyBookings')}
-          >
-            <Text style={styles.bookingsButtonText}>
-              My Bookings
-            </Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              style={styles.logoutButton}
+              onPress={handleLogout}
+              disabled={loggingOut}
+            >
+              <Text style={styles.logoutButtonText}>
+                {loggingOut ? 'Logging out...' : 'Logout'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
+
+        <Text style={styles.userEmail}>
+          {session?.user.email}
+        </Text>
       </View>
 
       <TextInput
@@ -98,6 +185,7 @@ export default function SessionsScreen({ navigation }: Props) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.categoryScroll}
         contentContainerStyle={styles.categoryContainer}
       >
         {categories.map((category) => {
@@ -113,6 +201,7 @@ export default function SessionsScreen({ navigation }: Props) {
               ]}
             >
               <Text
+                numberOfLines={1}
                 style={[
                   styles.categoryText,
                   isSelected && styles.selectedCategoryText,
@@ -134,28 +223,11 @@ export default function SessionsScreen({ navigation }: Props) {
             {filteredSessions.length} found
           </Text>
         </View>
-
-        <Pressable
-          style={[
-            styles.sortButton,
-            sortNearest && styles.activeSortButton,
-          ]}
-          onPress={() => setSortNearest((previous) => !previous)}
-        >
-          <Text
-            style={[
-              styles.sortButtonText,
-              sortNearest && styles.activeSortButtonText,
-            ]}
-          >
-            {sortNearest ? 'Nearest First' : 'Default Order'}
-          </Text>
-        </Pressable>
       </View>
 
       <FlatList
         data={filteredSessions}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
           <SessionCard
             session={item}
@@ -173,6 +245,10 @@ export default function SessionsScreen({ navigation }: Props) {
         }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshing={isRefetching}
+        onRefresh={() => {
+          void refetch();
+        }}
       />
     </View>
   );
@@ -216,16 +292,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
   },
-  bookingsButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    borderRadius: 10,
+  headerActions: {
+    alignItems: 'flex-end',
   },
-  bookingsButtonText: {
-    color: '#2563EB',
+  logoutButton: {
+    backgroundColor: '#1D4ED8',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  logoutButtonText: {
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
+  },
+  userEmail: {
+    color: '#DBEAFE',
+    fontSize: 11,
+    marginTop: 15,
   },
   searchInput: {
     backgroundColor: '#FFFFFF',
@@ -245,16 +331,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#111827',
   },
+  categoryScroll: {
+    flexGrow: 0,
+    height: 58,
+  },
   categoryContainer: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
     gap: 8,
   },
   categoryChip: {
-    backgroundColor: '#E5E7EB',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    height: 36,
+    paddingHorizontal: 15,
     borderRadius: 20,
+    backgroundColor: '#E5E7EB',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
   },
   categoryText: {
     color: '#374151',
@@ -268,9 +362,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: 16,
     marginTop: 12,
     marginBottom: 5,
@@ -279,25 +370,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7280',
     marginTop: 4,
-  },
-  sortButton: {
-    backgroundColor: '#E5E7EB',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  activeSortButton: {
-    backgroundColor: '#DBEAFE',
-    borderWidth: 1,
-    borderColor: '#93C5FD',
-  },
-  sortButtonText: {
-    color: '#374151',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  activeSortButtonText: {
-    color: '#1D4ED8',
   },
   listContent: {
     paddingTop: 8,
